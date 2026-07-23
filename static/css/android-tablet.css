@@ -1,0 +1,233 @@
+/* ================================================
+   ClipEdit Android — Tablet Responsive Overrides
+   Loaded on all devices; only activates on tablet screens.
+   ================================================ */
+
+/* ── Tablet portrait (≤1024px) ── */
+@media (max-width: 1024px) {
+
+    /* Stack sidebar below main content */
+    .main-layout-1080p {
+        flex-direction: column !important;
+        grid-template-columns: 1fr !important;
+        padding: 12px;
+    }
+    .sidebar-panel {
+        width: 100% !important;
+        max-width: 100% !important;
+        flex: none !important;
+        order: 2;
+    }
+    .sidebar-card {
+        width: 100%;
+    }
+
+    /* Header — more compact */
+    .app-header {
+        padding: 12px 16px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .logo-icon {
+        width: 32px;
+        height: 32px;
+        font-size: 14px;
+    }
+    .app-header h1 {
+        font-size: 18px;
+    }
+    .subtitle {
+        font-size: 11px;
+    }
+    .header-actions {
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    /* Main content fills width */
+    main.main-layout-1080p > *:not(.sidebar-panel) {
+        width: 100% !important;
+        max-width: 100% !important;
+        flex: 1 1 auto !important;
+    }
+
+    /* Glass panels — full width */
+    .glass-panel {
+        padding: 16px;
+        border-radius: 12px;
+    }
+}
+
+/* ── Small tablet / large phone (≤768px) ── */
+@media (max-width: 768px) {
+    body {
+        font-size: 14px;
+    }
+
+    .app-header h1 {
+        font-size: 16px;
+    }
+
+    /* Make buttons touch-friendly (min 44px tap target) */
+    button, .btn, .upload-zone {
+        min-height: 44px;
+        font-size: 14px;
+    }
+    .btn {
+        padding: 10px 16px;
+    }
+
+    /* Upload zones — tap, not drag */
+    .upload-zone {
+        padding: 20px 12px;
+    }
+    .upload-zone .icon {
+        font-size: 32px;
+    }
+
+    /* Timeline / waveform — scrollable */
+    .waveform-container, .timeline-container {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Modal/dialog — full screen on small devices */
+    .dialog-modal .dialog-content {
+        width: 95%;
+        max-width: 95%;
+        margin: 10% auto;
+        padding: 20px;
+    }
+
+    /* Tabs / segmented controls — stack vertically */
+    .tab-bar, .segmented-control {
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+    .tab-bar button, .segmented-control button {
+        flex: 1 1 auto;
+        min-width: 80px;
+    }
+
+    /* Clip cards in the list — stack */
+    .clip-list, .moments-list {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* Beat grid / timing grid — scroll */
+    .beat-grid, .timing-grid {
+        overflow-x: auto;
+    }
+
+    /* Sliders — full width for touch */
+    input[type="range"] {
+        height: 32px;  /* thicker touch target */
+    }
+    input[type="range"]::-webkit-slider-thumb {
+        width: 24px;
+        height: 24px;
+    }
+
+    /* Dropdown selects — touch friendly */
+    select, input[type="text"], input[type="number"] {
+        min-height: 44px;
+        font-size: 16px;  /* prevents iOS zoom on focus */
+    }
+
+    /* Results section — stack */
+    .results-panel {
+        flex-direction: column;
+    }
+
+    /* Json/moments table — scroll horizontal */
+    .data-table {
+        overflow-x: auto;
+        display: block;
+    }
+}
+
+/* ── Extra small phones (≤480px) ── */
+@media (max-width: 480px) {
+    .app-header {
+        padding: 8px 12px;
+    }
+    .logo-container {
+        gap: 8px;
+    }
+    .logo-icon {
+        width: 28px;
+        height: 28px;
+        font-size: 12px;
+    }
+    .app-header h1 {
+        font-size: 14px;
+    }
+    .badge {
+        font-size: 10px;
+        padding: 2px 8px;
+    }
+    .glass-panel {
+        padding: 12px;
+        border-radius: 10px;
+    }
+    h2, h3 {
+        font-size: 15px;
+    }
+}
+
+/* ── Touch-specific: no hover effects on mobile ── */
+@media (hover: none) and (pointer: coarse) {
+    .glass-panel:hover {
+        transform: none !important;
+        border-color: var(--panel-border) !important;
+        box-shadow: var(--panel-glow) !important;
+    }
+    button:hover, .btn:hover {
+        transform: none !important;
+    }
+    /* Active feedback instead */
+    button:active, .btn:active {
+        opacity: 0.8;
+        transform: scale(0.97);
+    }
+}
+
+/* ── File inputs — tap-to-upload (drag-drop not reliable on mobile) ── */
+@media (pointer: coarse) {
+    .upload-zone.drag-drop-zone {
+        /* Ensure the hidden file input is tappable */
+        cursor: pointer;
+    }
+    .upload-zone.drag-drop-zone input[type="file"] {
+        /* Make it cover the zone so taps register */
+        opacity: 0;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        cursor: pointer;
+    }
+    /* Hide drag-drop hints on touch devices */
+    .drag-hint, .drop-hint {
+        display: none;
+    }
+    .tap-hint {
+        display: block;
+    }
+}
+
+/* ── Safe area insets for notched tablets ── */
+@supports (padding: env(safe-area-inset-top)) {
+    .app-header {
+        padding-top: calc(12px + env(safe-area-inset-top));
+        padding-left: calc(16px + env(safe-area-inset-left));
+        padding-right: calc(16px + env(safe-area-inset-right));
+    }
+}
+
+/* ── Prevent text size adjust on orientation change ── */
+html {
+    -webkit-text-size-adjust: 100%;
+    -ms-text-size-adjust: 100%;
+}

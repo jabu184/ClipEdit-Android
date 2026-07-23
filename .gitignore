@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+ENV/
+
+# Build artifacts
+build/
+dist/
+*.spec
+uploads/
+uploads_stitcher/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Android / Termux local
+local.properties
+*.keystore
+*.jks
+*.apk
+*.aab
+
+# Termux local data
+.clipedit_local/

@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+python-multipart
+jinja2
+requests
+opencv-python
+numpy
+librosa
+pyinstaller

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClipStitch - Video Series Sequence Stitcher</title>
+    <meta name="description" content="Stitch multiple MP4 video clips into a continuous master video and web preview.">
+    <link rel="stylesheet" href="/static/css/style_v3.css?v=3.0">
+    <link rel="stylesheet" href="/static/css/stitcher.css?v=4.0">
+    <link rel="stylesheet" href="/static/css/android-tablet.css">
+</head>
+<body>
+
+    <!-- App Header -->
+    <header class="app-header">
+        <div class="logo-container">
+            <div class="logo-icon" style="background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple));">CS</div>
+            <div>
+                <h1>ClipStitch 1.0</h1>
+                <div class="subtitle">Video Series Sequence Stitcher</div>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <span class="badge badge-purple">Standalone Stitcher Engine</span>
+            <span class="badge" id="env-status">Idle</span>
+            <button class="btn btn-secondary" id="reset-btn" style="font-size: 11px; height: 30px; color: var(--accent-pink); border-color: rgba(244,114,182,0.3);">🔄 Reset Workspace</button>
+        </div>
+    </header>
+
+    <!-- Main Workspace Layout -->
+    <main class="main-layout-1080p">
+        <!-- Sidebar Panel (Upload Controls) -->
+        <aside class="sidebar-panel">
+            <div class="glass-panel sidebar-card">
+                
+                <h3 style="font-size: 12px; font-weight: 700; color: var(--accent-pink); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                    🎬 Import Video Clips
+                </h3>
+
+                <!-- Upload Video Zone -->
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label style="font-size: 11px; font-weight: 600;">Add MP4 Video Files</label>
+                    <label class="upload-zone upload-zone-compact" id="clips-zone" for="clips-input" style="cursor: pointer; display: block; position: relative;">
+                        <span class="upload-text" id="clips-text">Drag & drop MP4 clip(s) or click</span>
+                        <input type="file" id="clips-input" accept="video/mp4" multiple style="position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0;">
+                        <span class="file-info" id="clips-info"></span>
+                    </label>
+                </div>
+
+                <!-- Primary Action Button -->
+                <button class="btn btn-primary" id="stitch-btn" disabled style="width: 100%; height: 44px; font-size: 13px; font-weight: 700; background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple));">
+                    ⚡ Stitch Video Series
+                </button>
+            </div>
+        </aside>
+
+        <!-- Right Main Workspace Section -->
+        <section class="workspace-area">
+            <div class="glass-panel" style="flex: 1; display: flex; flex-direction: column; gap: 16px;">
+                
+                <!-- Player Header Banner -->
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--panel-border); padding-bottom: 10px;">
+                    <h2 id="player-title" style="font-size: 14px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; margin: 0;">
+                        🎬 Video Sequence Preview Player
+                    </h2>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <span id="video-specs-badge" class="badge" style="display: none; background: rgba(236,72,153,0.15); color: var(--accent-pink); border: 1px solid rgba(236,72,153,0.3);">
+                            0s
+                        </span>
+                        <span id="max-res-badge" class="badge badge-purple" style="display: none;">
+                            Source Max Res
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Main Video Preview Player Box -->
+                <div class="player-container" style="height: 380px; min-height: 380px; background: #000; border-radius: 8px; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; border: 1px solid var(--panel-border);">
+                    <div class="player-placeholder" id="player-placeholder">
+                        <div class="player-placeholder-icon">
+                            <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                        </div>
+                        <p style="font-size: 13px; color: var(--text-secondary);">Add MP4 clips to build your horizontal sequence preview</p>
+                    </div>
+                    <video id="preview-player" controls class="hidden" style="width: 100%; height: 380px; display: block; object-fit: contain; background: #000;"></video>
+                </div>
+
+                <!-- Horizontal Scrubbable Timeline Track Panel -->
+                <div class="timeline-panel-card" style="background: rgba(0,0,0,0.3); border: 1px solid var(--panel-border); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; position: relative;">
+                    
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 11px; font-weight: 700; color: var(--accent-purple); text-transform: uppercase; letter-spacing: 0.5px;">
+                            🎞️ Horizontal Sequence Timeline (<span id="total-clips-count">0</span> clips)
+                        </span>
+                        
+                        <!-- Timeline Controls Header -->
+                        <div style="display: flex; gap: 16px; align-items: center;">
+                            <label style="font-size: 10px; color: var(--text-secondary); font-weight: 700; display: flex; align-items: center; gap: 6px;">
+                                🔍 Timeline Zoom:
+                                <input type="range" id="timeline-zoom-slider" min="100" max="400" value="100" style="width: 100px; accent-color: var(--accent-pink); cursor: pointer;">
+                                <span id="zoom-val" style="color: #fff; font-size: 10px; min-width: 34px;">100%</span>
+                            </label>
+                            <span style="font-size: 10px; color: var(--text-secondary);">
+                                💡 New clips inserted after selected clip | Drag cards to re-order
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Scrollable Horizontal Track Outer Wrapper -->
+                    <div id="timeline-scroll-wrapper" style="position: relative; overflow-x: auto; border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; background: rgba(0,0,0,0.4);">
+                        
+                        <!-- Unified Scalable Inner Timeline Track -->
+                        <div id="timeline-inner-track" style="position: relative; width: 100%; min-width: 100%; transition: width 0.15s ease;">
+                            
+                            <!-- Full-Height Vertical Pink Scrubber Line Overlay -->
+                            <div id="timeline-playhead" style="position: absolute; top: 0; bottom: 0; left: 0%; width: 4px; background: #ec4899; box-shadow: 0 0 12px #ec4899; z-index: 100; cursor: ew-resize; transition: none;">
+                                <div style="position: absolute; top: 0; left: -4px; width: 12px; height: 10px; background: #ec4899; clip-path: polygon(0 0, 100% 0, 50% 100%); pointer-events: none;"></div>
+                            </div>
+
+                            <!-- Interactive Time Ruler Bar -->
+                            <div id="timeline-ruler" style="position: relative; height: 24px; background: rgba(255,255,255,0.04); border-bottom: 1px solid rgba(255,255,255,0.08); cursor: pointer; user-select: none;">
+                                <div id="ruler-ticks" style="display: flex; justify-content: space-between; padding: 2px 10px; font-size: 9px; color: var(--text-secondary); height: 100%; align-items: center;">
+                                    <span>00:00</span>
+                                    <span id="ruler-mid-time">00:30</span>
+                                    <span id="ruler-total-time">01:00</span>
+                                </div>
+                            </div>
+
+                            <!-- Horizontal Sequence Clips Track (Drag & Drop Re-orderable) -->
+                            <div id="clip-series-list" class="horizontal-track-container" style="display: flex; gap: 0px; min-height: 82px; align-items: center; cursor: pointer; width: 100%;">
+                                <div style="font-size: 11px; color: var(--text-secondary); text-align: center; width: 100%; padding: 16px;">
+                                    No clips added yet. Add MP4 clips in the sidebar to populate horizontal timeline.
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Export & Download Actions Bar -->
+                <div id="export-bar" class="hidden" style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.4); padding: 12px 16px; border-radius: 8px; border: 1px solid var(--panel-border);">
+                    <div>
+                        <div style="font-size: 12px; color: #fff; font-weight: 700;">
+                            ✅ Stitched Master Video Ready (Total Duration: <strong id="stitched-dur-str" style="color: var(--accent-pink);">0s</strong>)
+                        </div>
+                        <div id="master-specs-str" style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+                            Maximum Source Resolution: Full HD (1920x1080) @ 8 Mbps
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <a id="download-master-btn" class="btn btn-primary" download style="text-decoration: none; font-size: 11px; width: auto; background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple)); padding: 8px 16px;">
+                            💾 Download Max Res Master Video
+                        </a>
+                        <a id="download-preview-btn" class="btn btn-secondary" download style="text-decoration: none; font-size: 11px; width: auto; padding: 8px 16px;">
+                            📱 Download 480p Web Preview
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Fullscreen Processing Overlay -->
+    <div class="overlay hidden" id="loading-overlay">
+        <div class="loader-container">
+            <div class="spinner"></div>
+            <div class="loader-status" id="loader-status">Stitching video series...</div>
+            
+            <div class="progress-bar-container">
+                <div class="progress-bar-fill" id="progress-bar-fill" style="width: 0%;"></div>
+            </div>
+            <div class="progress-percentage" id="progress-percentage">0%</div>
+            <div class="loader-substatus" id="loader-substatus">Please wait while FFmpeg processes your video sequence.</div>
+        </div>
+    </div>
+
+    <!-- Custom Glassmorphism App Dialog Modal -->
+    <div class="overlay hidden" id="custom-app-dialog-modal" style="z-index: 100000;">
+        <div class="modal-card glass-panel-modal" style="max-width: 440px;">
+            <div class="modal-header">
+                <h2 id="custom-dialog-title" style="color: var(--accent-purple); font-size: 15px;">ClipStitch Message</h2>
+            </div>
+            <div class="modal-body">
+                <p id="custom-dialog-message" style="font-size: 12px; color: var(--text-primary); line-height: 1.5; white-space: pre-wrap; margin-bottom: 12px;"></p>
+            </div>
+            <div class="modal-footer" style="display:flex; justify-content:flex-end; gap: 10px;">
+                <button class="btn btn-secondary" id="custom-dialog-cancel-btn" style="width:auto; padding: 6px 16px; font-size:12px; height: 32px;">Cancel</button>
+                <button class="btn btn-primary" id="custom-dialog-confirm-btn" style="width:auto; padding: 6px 20px; font-size:12px; height: 32px;">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/stitcher.js?v=4.0"></script>
+</body>
+</html>
