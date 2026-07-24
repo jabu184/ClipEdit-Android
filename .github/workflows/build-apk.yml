@@ -3,7 +3,7 @@ name: Build ClipEdit APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main]
 
 jobs:
   build:
@@ -19,75 +19,36 @@ jobs:
           java-version: "17"
           distribution: "temurin"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.4
 
-      - name: Accept licenses & install SDK
-        run: |
-          yes | $ANDROID_HOME/tools/bin/sdkmanager --licenses > /dev/null 2>&1 || true
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;25.2.9519653" > /dev/null 2>&1 || true
+      - name: Accept Android SDK licenses
+        run: yes | $ANDROID_HOME/tools/bin/sdkmanager --licenses > /dev/null 2>&1 || true
 
-      - name: Download FFmpeg ARM64 static binaries
+      - name: Download FFmpeg for ARM64
         run: |
           mkdir -p android/app/src/main/assets/ffmpeg
-          # Static builds from johnvansickle.com (reliable, optimized for ARM64)
-          wget -q -O /tmp/ffmpeg.tar.xz "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-arm64-static.tar.xz" || \
-          wget -q -O /tmp/ffmpeg.tar.xz "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.0/ffmpeg-linux-arm64" 2>/dev/null && {
-            cp /tmp/ffmpeg.tar.xz android/app/src/main/assets/ffmpeg/ffmpeg
-            chmod +x android/app/src/main/assets/ffmpeg/ffmpeg
-          } || {
-            echo "Downloading individual binaries..."
-            wget -q "https://github.com/nicktoumpelis/ffmpeg-android/releases/download/v6.0/ffmpeg-arm64" -O android/app/src/main/assets/ffmpeg/ffmpeg || true
-            chmod +x android/app/src/main/assets/ffmpeg/ffmpeg 2>/dev/null || true
-          }
-          # If tar.xz downloaded, extract it
-          if [ -f /tmp/ffmpeg.tar.xz ]; then
-            tar -xf /tmp/ffmpeg.tar.xz -C /tmp/ 2>/dev/null || true
-            find /tmp -name "ffmpeg" -type f | head -1 | xargs -I{} cp {} android/app/src/main/assets/ffmpeg/ffmpeg 2>/dev/null || true
-            find /tmp -name "ffprobe" -type f | head -1 | xargs -I{} cp {} android/app/src/main/assets/ffmpeg/ffprobe 2>/dev/null || true
-          fi
-          ls -la android/app/src/main/assets/ffmpeg/ || echo "FFmpeg download may have failed"
+          wget -q "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.0/ffmpeg-linux-arm64" -O android/app/src/main/assets/ffmpeg/ffmpeg
+          chmod +x android/app/src/main/assets/ffmpeg/ffmpeg
+          ls -la android/app/src/main/assets/ffmpeg/
 
       - name: Copy Python source to Android project
         run: |
           PYTHON_SRC="android/app/src/main/python"
-
-          # Copy main app files
           cp -v app.py "$PYTHON_SRC/app.py"
-          cp -v stitcher_app.py "$PYTHON_SRC/stitcher_app.py" 2>/dev/null || true
-          cp -v requirements.txt "$PYTHON_SRC/requirements.txt"
+          cp -rv core/ "$PYTHON_SRC/core/"
+          cp -rv templates/ "$PYTHON_SRC/templates/"
 
-          # Copy core modules (except audio.py — we use Android-specific one already in place)
-          cp -v core/video_analyzer.py "$PYTHON_SRC/core/video_analyzer.py"
-          cp -v core/video_editor.py "$PYTHON_SRC/core/video_editor.py"
-          # The Android-specific audio.py is already in place in the repo
-
-          # Copy static assets (CSS/JS served by FastAPI)
-          cp -rv static/ "$PYTHON_SRC/static/" 2>/dev/null || true
-
-          # Copy templates
-          cp -rv templates/ "$PYTHON_SRC/templates/" 2>/dev/null || true
-
-          echo "=== Python source files ==="
-          find "$PYTHON_SRC" -type f | sort
-
-      - name: Build debug APK
+      - name: Build APK
         run: |
           cd android
-          # Create gradle wrapper
-          if [ ! -f gradlew ]; then
-            wget -q "https://services.gradle.org/distributions/gradle-8.4-bin.zip" -O /tmp/gradle.zip
-            unzip -q -o /tmp/gradle.zip -d /tmp/
-            /tmp/gradle-8.4/bin/gradle wrapper --project-dir .
-            chmod +x gradlew
-          fi
           ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Upload debug APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ClipEdit-Debug-APK
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          compression-level: 0
